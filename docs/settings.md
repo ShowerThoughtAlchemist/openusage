@@ -6,6 +6,8 @@ Alerts, and Advanced. Changes apply at once. Hover the ⓘ beside a setting to s
 ## General
 
 - **Launch at Login.** Starts OpenUsage when you sign in to your Mac.
+- **Keep on Top.** The panel stays open when you click another app. Click the menu bar icon, press
+  Esc, or use the global shortcut to close it. Off by default.
 - **Default Tab.** Priority or All Usage, the tab the panel opens to.
 - **Global Shortcut.** Opens and closes the panel from any app. Click the field and press the keys.
 

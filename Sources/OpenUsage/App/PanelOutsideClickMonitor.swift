@@ -5,6 +5,7 @@ final class PanelOutsideClickMonitor {
     private let panel: MenuBarPanel
     private let statusItem: NSStatusItem
     private let isMorphing: () -> Bool
+    private let keepsOnTop: () -> Bool
     private let onInsidePanelClick: () -> Void
     private let onDismiss: () -> Void
     private var monitors: [Any] = []
@@ -13,12 +14,14 @@ final class PanelOutsideClickMonitor {
         panel: MenuBarPanel,
         statusItem: NSStatusItem,
         isMorphing: @escaping () -> Bool,
+        keepsOnTop: @escaping () -> Bool = { false },
         onInsidePanelClick: @escaping () -> Void,
         onDismiss: @escaping () -> Void
     ) {
         self.panel = panel
         self.statusItem = statusItem
         self.isMorphing = isMorphing
+        self.keepsOnTop = keepsOnTop
         self.onInsidePanelClick = onInsidePanelClick
         self.onDismiss = onDismiss
     }
@@ -72,7 +75,9 @@ final class PanelOutsideClickMonitor {
             || isInsidePanel
             || windowID == ObjectIdentifier(panel)
             || isStatusItemWindow
-        guard PanelOutsideClickPolicy.keepsOpen(isOwnClick: isOwnClick, windowTypeName: windowTypeName) else { return onDismiss() }
+        guard PanelOutsideClickPolicy.keepsOpen(isOwnClick: isOwnClick, keepsOnTop: keepsOnTop(), windowTypeName: windowTypeName) else {
+            return onDismiss()
+        }
         if isInsidePanel { onInsidePanelClick() }
     }
 
@@ -89,9 +94,11 @@ final class PanelOutsideClickMonitor {
 
 enum PanelOutsideClickPolicy {
     /// A click leaves the panel open when it is the panel's own, or when it lands in a menu or a popover,
-    /// which AppKit hosts in windows of their own. Any other click dismisses.
-    static func keepsOpen(isOwnClick: Bool, windowTypeName: String?) -> Bool {
+    /// which AppKit hosts in windows of their own. Any other click dismisses, unless Keep on Top is on:
+    /// then only the menu bar icon, Esc or the shortcut closes the panel.
+    static func keepsOpen(isOwnClick: Bool, keepsOnTop: Bool = false, windowTypeName: String?) -> Bool {
         isOwnClick
+            || keepsOnTop
             || windowTypeName?.localizedCaseInsensitiveContains("menu") == true
             || windowTypeName?.localizedCaseInsensitiveContains("popover") == true
     }

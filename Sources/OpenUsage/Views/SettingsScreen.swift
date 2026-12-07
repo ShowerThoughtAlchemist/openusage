@@ -19,6 +19,7 @@ struct SettingsScreen: View {
     @AppStorage(PaceMilestone.burningFast.settingKey) private var burningFastAlert = false
     @AppStorage(PaceMilestone.useItOrLoseIt.settingKey) private var useItOrLoseIt = false
     @AppStorage(LogLevelSetting.key) private var logLevel = LogLevelSetting.info
+    @AppStorage(KeepOnTopSetting.key) private var keepOnTop = false
     @State private var launchAtLogin = LaunchAtLoginSetting()
     @State private var commandLineTool = CommandLineToolInstaller()
     @State private var notificationsDenied = false
@@ -62,6 +63,9 @@ struct SettingsScreen: View {
                 get: { launchAtLogin.isEnabled },
                 set: { launchAtLogin.update(to: $0) }
             ))
+            Toggle(isOn: $keepOnTop) {
+                titled("Keep on Top", info: "Keep the panel open when you click elsewhere. Click the menu bar icon to close it.")
+            }
             picker("Default Tab", selection: $defaultTab, options: DashboardTab.allCases.map { ($0, $0.label) })
             LabeledContent("Global Shortcut") {
                 KeyboardShortcuts.Recorder(for: .togglePopover)

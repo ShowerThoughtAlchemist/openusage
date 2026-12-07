@@ -1616,6 +1616,26 @@
         }
       }
     },
+    "Keep on Top" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持在最前"
+          }
+        }
+      }
+    },
+    "Keep the panel open when you click elsewhere. Click the menu bar icon to close it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击其他位置时保持面板打开。点击菜单栏图标即可关闭。"
+          }
+        }
+      }
+    },
     "Key Limit" : {
       "localizations" : {
         "zh-Hans" : {

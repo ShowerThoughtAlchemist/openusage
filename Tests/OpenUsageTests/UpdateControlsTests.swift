@@ -24,8 +24,8 @@ final class UpdateControlsTests: QuietWindowTestCase {
     func testSettingsShowsTheUpdatesSectionAndDisablesItInADevBuild() async throws {
         for active in [false, true] {
             let switches = try await settingsSwitches(updaterActive: active)
-            XCTAssertEqual(switches.count, 3, "Launch at Login, Check Automatically and Beta Updates (active: \(active))")
-            XCTAssertEqual(switches.dropFirst().map(\.isEnabled), [active, active], "the update switches follow isActive")
+            XCTAssertEqual(switches.count, 4, "Launch at Login, Keep on Top, Check Automatically and Beta Updates (active: \(active))")
+            XCTAssertEqual(switches.suffix(2).map(\.isEnabled), [active, active], "the update switches follow isActive")
         }
     }
 

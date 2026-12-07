@@ -22,6 +22,18 @@ final class PanelOutsideClickPolicyTests: XCTestCase {
         }
     }
 
+    func testKeepOnTopKeepsThePanelOpenOnAnOutsideClick() {
+        XCTAssertTrue(PanelOutsideClickPolicy.keepsOpen(isOwnClick: false, keepsOnTop: true, windowTypeName: nil))
+        XCTAssertTrue(PanelOutsideClickPolicy.keepsOpen(isOwnClick: false, keepsOnTop: true, windowTypeName: "NSWindow"))
+    }
+
+    func testKeepOnTopIsOffByDefault() {
+        let defaults = UserDefaults(suiteName: "KeepOnTopTests-\(UUID().uuidString)")!
+        XCTAssertFalse(KeepOnTopSetting.isEnabled(defaults))
+        defaults.set(true, forKey: KeepOnTopSetting.key)
+        XCTAssertTrue(KeepOnTopSetting.isEnabled(defaults))
+    }
+
     /// A button frame a few points shorter than its menu bar, the way AppKit lays it out: the
     /// screen tops out at y=1000 but the 24pt button frame ends at y=996.
     private let buttonFrame = NSRect(x: 100, y: 972, width: 40, height: 24)
