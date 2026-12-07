@@ -1,5 +1,22 @@
 import Foundation
 
+/// What a Claude sign-in may do, chosen each time the account signs in. A new sign-in replaces the
+/// account's stored one, so signing in again with the other choice changes what the account can do.
+enum ClaudeAccess: Hashable, Sendable, CaseIterable {
+    /// Reads usage and can spend limit resets. Anthropic's `user:inference` also lets the token run
+    /// Claude on the plan, which OpenUsage never does.
+    case full
+    /// Reads usage, plan and limits only. Anthropic refuses its reset claims.
+    case usageOnly
+
+    var scopes: String {
+        switch self {
+        case .full: ClaudeLogin.scopes
+        case .usageOnly: ClaudeLogin.profileOnlyScopes
+        }
+    }
+}
+
 struct ClaudeLogin: ProviderLogin {
     static let clientID = String(data: Data(base64Encoded: "OWQxYzI1MGEtZTYxYi00NGQ5LTg4ZWQtNTk0NGQxOTYyZjVl")!, encoding: .utf8)!
     static let authorizeURL = URL(string: "https://claude.ai/oauth/authorize")!
@@ -8,16 +25,17 @@ struct ClaudeLogin: ProviderLogin {
     /// (`reset_rate_limits`) also needs `user:inference`: Anthropic answers a `user:profile`-only token there
     /// with a 401. Claude Code asks for both. The refresh grant sends the same string.
     static let scopes = "user:profile user:inference"
-    /// What a sign-in from before `user:inference` holds; its refresh falls back to this.
+    /// What a Usage Only sign-in, or one from before `user:inference`, holds; its refresh falls back to this.
     static let profileOnlyScopes = "user:profile"
     var http: any HTTPClient = URLSessionHTTPClient()
+    var access: ClaudeAccess = .full
 
     func login(prompt: @Sendable (LoginPrompt) async -> Void, pastedCode: AsyncStream<String>) async throws -> (label: String, credential: AccountCredential) {
         let pkce = PKCE.generate()
         let state = UUID().uuidString
         let server = try await LoopbackCallbackServer.start(state: state)
         let code = try await authorizeInBrowser(
-            Self.authorizeURL, clientID: Self.clientID, scopes: Self.scopes, state: state, pkce: pkce, server: server,
+            Self.authorizeURL, clientID: Self.clientID, scopes: access.scopes, state: state, pkce: pkce, server: server,
             extraQuery: [URLQueryItem(name: "code", value: "true")],
             prompt: prompt, pastedCode: pastedCode
         )

@@ -126,7 +126,7 @@ final class ClaudeResetClaimTests: XCTestCase {
         let outcome = await runtime.claimReset(.claudeGrant(Self.grantID), requestID: Self.requestID)
 
         XCTAssertEqual(outcome, .failed(.notPermitted))
-        XCTAssertEqual(outcome.message(), "This sign-in can't use resets. Remove the account and add it again.")
+        XCTAssertEqual(outcome.message(), "This sign-in can't use resets. Sign in again from the account's page and choose Full Access.")
         let claims = http.requests.filter { $0.url.path.hasSuffix("/reset_rate_limits") }
         XCTAssertEqual(claims.map { $0.headers["Authorization"] }, ["Bearer token-a", "Bearer token-b"])
         XCTAssertEqual(try claims.map(requestID), [Self.requestID, Self.requestID])
@@ -239,7 +239,7 @@ final class ClaudeResetClaimTests: XCTestCase {
         let cases: [(name: String, grants: String, grant: String, requestID: String, answer: HTTPResponse,
                      outcome: ResetClaimOutcome, message: String, claimsSent: Int, resetsLeft: Int)] = [
             ("a scope refusal", Self.grantsBlock, Self.grantID, Self.requestID, .json(scopeRefusal, status: 403),
-             .failed(.notPermitted), "This sign-in can't use resets. Remove the account and add it again.", 1, 1),
+             .failed(.notPermitted), "This sign-in can't use resets. Sign in again from the account's page and choose Full Access.", 1, 1),
             ("a reset that isn't the next one", ClaudeFixtures.maxLoginGrants, "launch-2610-fable", Self.requestID,
              .json(#"{"result":"unavailable","reason":"not_next_grant"}"#),
              .notNextReset(next: .weekly), "Claude wants your Weekly Reset used first. Nothing was used.", 1, 4),

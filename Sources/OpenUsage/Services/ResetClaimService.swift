@@ -44,7 +44,7 @@ extension ResetClaimOutcome {
         case .failed(.signInExpired):
             String(localized: "Your sign-in expired. Sign in again from the account's page.")
         case .failed(.notPermitted):
-            String(localized: "This sign-in can't use resets. Remove the account and add it again.")
+            String(localized: "This sign-in can't use resets. Sign in again from the account's page and choose Full Access.")
         case .failed(.connection):
             String(localized: "Couldn't connect. Check your internet connection and try again.")
         case .failed(.refused):

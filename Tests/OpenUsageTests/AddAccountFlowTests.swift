@@ -14,6 +14,7 @@ final class AddAccountFlowTests: XCTestCase {
                 : StubLogin { _ in ("claude@example.com", .oauth(OAuthTokens(accessToken: "access"))) }
         }
         flow.choose(.claude)
+        flow.choose(ClaudeAccess.full)
         try await waitUntil { flow.errorMessage != nil }
         XCTAssertEqual(flow.errorMessage, LoginError.invalidCode.localizedDescription)
         XCTAssertTrue(store.accounts.isEmpty)
@@ -40,10 +41,42 @@ final class AddAccountFlowTests: XCTestCase {
         XCTAssertFalse(flow.isWorking, "creating the flow must not open a browser")
 
         flow.startSigningInAgain()
+        XCTAssertTrue(flow.isChoosingClaudeAccess, "a Claude account signing in again chooses its access first")
+        XCTAssertFalse(flow.isWorking)
+
+        flow.choose(ClaudeAccess.usageOnly)
         try await waitUntil { flow.isFinished }
 
         XCTAssertEqual(replaced.map(\.1), [account.cardID])
         XCTAssertEqual(store.accounts.map(\.label), ["Personal"])
+    }
+
+    func testClaudeAsksForAccessBeforeTheBrowserOpensAndAsksAgainNextTime() async throws {
+        let store = makeAccountStore()
+        var started = 0
+        let flow = AddAccountFlow(store: store, openURL: { _ in }) { _, _, _, _ in
+            started += 1
+            return StubLogin { _ in ("claude@example.com", .oauth(OAuthTokens(accessToken: "access"))) }
+        }
+        flow.choose(.claude)
+        XCTAssertTrue(flow.isChoosingClaudeAccess)
+        XCTAssertEqual(started, 0, "no sign-in starts before the access choice")
+
+        flow.choose(ClaudeAccess.usageOnly)
+        try await waitUntil { flow.isFinished }
+        XCTAssertEqual(started, 1)
+        XCTAssertEqual(flow.claudeAccess, .usageOnly)
+
+        flow.back()
+        XCTAssertNil(flow.claudeAccess, "the next sign-in asks again")
+    }
+
+    func testTheChosenAccessSetsWhatClaudeIsAskedFor() {
+        let usageOnly = AddAccountFlow.applying(.usageOnly, to: ClaudeLogin()) as? ClaudeLogin
+        XCTAssertEqual(usageOnly?.access.scopes, "user:profile")
+        let full = AddAccountFlow.applying(.full, to: ClaudeLogin()) as? ClaudeLogin
+        XCTAssertEqual(full?.access.scopes, "user:profile user:inference")
+        XCTAssertNotNil(AddAccountFlow.applying(.usageOnly, to: CodexLogin()) as? CodexLogin, "other logins are left as they are")
     }
 
     func testAPIKeyIsSavedUnderTheTypedName() async throws {
@@ -195,6 +228,7 @@ final class AddAccountFlowTests: XCTestCase {
             }
         }
         flow.choose(.claude)
+        flow.choose(ClaudeAccess.full)
         try await waitUntil { flow.errorMessage != nil }
         XCTAssertEqual(opened, [url], "the browser opens when the sign-in asks for it")
 

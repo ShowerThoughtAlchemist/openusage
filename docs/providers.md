@@ -30,7 +30,7 @@ except for Claude, which asks for today's scopes and falls back to the old ones 
 
 | Provider | Scopes requested | Notes |
 |---|---|---|
-| Claude | `user:profile`, `user:inference` | Anthropic only lets a token with `user:inference` spend a reset, so OpenUsage asks for it. That scope also lets the token run Claude on your plan; OpenUsage never does. The token cannot create API keys or reach Claude Code sessions, MCP servers, or uploads. |
+| Claude | **Full Access**: `user:profile`, `user:inference`. **Usage Only**: `user:profile` | You choose each time you sign in. Anthropic only lets a token with `user:inference` spend a reset. That scope also lets the token run Claude on your plan; OpenUsage never does. A Usage Only sign-in reads usage, plan, and limits but can't use resets. Neither token can create API keys or reach Claude Code sessions, MCP servers, or uploads. |
 | ChatGPT | `openid profile email offline_access` | Plain OpenID Connect. The email names the account. |
 | Grok Build | none | Grok Build's sign-in returns a dashboard session with no scopes. |
 | Amp | none | The same device sign-in the Amp CLI uses. The token lasts five minutes, so OpenUsage renews it before each read. |
@@ -43,11 +43,13 @@ except for Claude, which asks for today's scopes and falls back to the old ones 
 | Muse Code | none | Meta's device sign-in takes no scopes. The usage read also returns the account's Model API key, which OpenUsage never reads or stores. |
 
 A narrower grant applies the next time you add an account. To get it for an existing account, remove
-the account and add it again.
+the account and add it again. For Claude, click **Sign In Again…** on the account's page and choose the
+other access instead: the new sign-in replaces the stored token, so the account keeps only what you
+chose. OpenUsage doesn't revoke the replaced token at Anthropic; it just never uses it again.
 
-A Claude account signed in before OpenUsage asked for `user:inference` keeps reading usage, but
-Anthropic refuses its reset claims with HTTP 401. The resets popover then asks you to remove the account
-and add it again.
+A Usage Only Claude account, or one signed in before OpenUsage asked for `user:inference`, keeps reading
+usage, but Anthropic refuses its reset claims. The resets popover then asks you to sign in again with
+Full Access.
 
 ## Claude
 

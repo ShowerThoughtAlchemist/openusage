@@ -4,13 +4,22 @@ import XCTest
 @testable import OpenUsage
 
 /// An account's page offers Sign In Again while Priority lists the account under Needs Attention, and always
-/// for an OpenCode account still on its API key.
+/// for an OpenCode account still on its API key and for a Claude account, which signs in again to change its access.
 @MainActor
 final class SignInAgainVisibilityTests: QuietWindowTestCase {
     func testAWorkingAccountsPageHasNoSignInAgain() async throws {
-        let page = try await hostPage(signInExpired: false)
+        let page = try await hostPage(kind: .opencodeGo, credential: .oauth(.init(accessToken: "console"))) { request in
+            request.url == OpenCodeUsageClient.goStatusURL ? .json(#"{"product":"go"}"#) : .json(ProviderFixtures.openCodeUsage)
+        }
         XCTAssertEqual(page.needsAttention, [])
         XCTAssertFalse(page.clickingDownThePageSignsInAgain(), "A working account's page offered Sign In Again.")
+    }
+
+    func testAWorkingClaudeAccountsPageOffersSignInAgainToChangeItsAccess() async throws {
+        // A working read fills the card with every Claude metric, so the page needs room for all of it.
+        let page = try await hostPage(signInExpired: false, height: 600)
+        XCTAssertEqual(page.needsAttention, [])
+        XCTAssertTrue(page.clickingDownThePageSignsInAgain(), "A working Claude account's page had no Sign In Again.")
     }
 
     func testAnExpiredSignInsPageOffersSignInAgain() async throws {
@@ -69,8 +78,8 @@ final class SignInAgainVisibilityTests: QuietWindowTestCase {
     }
 
     /// A Claude account's page after one usage read, which Claude refuses when `signInExpired`, along with the renewal.
-    private func hostPage(signInExpired: Bool) async throws -> Page {
-        try await hostPage(kind: .claude, credential: .oauth(.init(accessToken: "old", refreshToken: "old-r"))) { request in
+    private func hostPage(signInExpired: Bool, height: CGFloat = 240) async throws -> Page {
+        try await hostPage(kind: .claude, credential: .oauth(.init(accessToken: "old", refreshToken: "old-r")), height: height) { request in
             if !signInExpired {
                 return .json(#"{"five_hour":{"utilization":10}}"#)
             }
@@ -84,6 +93,7 @@ final class SignInAgainVisibilityTests: QuietWindowTestCase {
     private func hostPage(
         kind: ProviderKind,
         credential: AccountCredential,
+        height: CGFloat = 240,
         handler: @escaping @Sendable (HTTPRequest) async throws -> HTTPResponse
     ) async throws -> Page {
         let defaults = isolatedDefaults()
@@ -99,7 +109,7 @@ final class SignInAgainVisibilityTests: QuietWindowTestCase {
         _ = await container.dataStore.refresh(providerID: id, force: true)
         let view = AccountDetailView(providerID: id, reorderLift: .constant(nil), frameStore: ReorderFrameStore())
             .openUsageEnvironment(container, updater: UpdaterController())
-        let (window, host) = show(view, in: .titled, size: CGSize(width: PanelMetrics.width, height: 240))
+        let (window, host) = show(view, in: .titled, size: CGSize(width: PanelMetrics.width, height: height))
         return Page(test: self, container: container, window: window, host: host, id: id)
     }
 }

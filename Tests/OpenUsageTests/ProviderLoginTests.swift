@@ -39,6 +39,30 @@ final class ProviderLoginTests: XCTestCase {
         XCTAssertFalse(authorizeURL.absoluteString.contains(verifier), "the authorize URL carries the challenge, never the verifier")
     }
 
+    func testUsageOnlyClaudeLoginAsksForProfileOnly() async throws {
+        let http = RoutingHTTPClient { request in
+            switch request.url.path {
+            case "/v1/oauth/token":
+                .json(#"{"access_token":"claude-access","refresh_token":"claude-refresh","expires_in":3600}"#)
+            case "/api/oauth/profile":
+                .json(#"{"account":{"email":"claude@example.com","uuid":"acct"}}"#)
+            default:
+                .json("{}", status: 404)
+            }
+        }
+        let prompt = TestSwitch<LoginPrompt?>(nil)
+        let callback = TestSwitch<Int?>(nil)
+
+        _ = try await ClaudeLogin(http: http, access: .usageOnly).login(
+            prompt: Self.browserPrompt(prompt, callback: callback),
+            pastedCode: idlePasteInput()
+        )
+
+        let authorizeURL = try XCTUnwrap(prompt.value?.browserURL)
+        let query = try XCTUnwrap(URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(query.first { $0.name == "scope" }?.value, "user:profile")
+    }
+
     func testClaudeLoginFailsWhenItCannotReadTheProfile() async throws {
         let profiles = [
             HTTPResponse.json(#"{"type":"error","error":{"type":"rate_limit_error"}}"#, status: 429),

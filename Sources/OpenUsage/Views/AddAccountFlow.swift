@@ -33,6 +33,8 @@ final class AddAccountFlow {
     private(set) var isConnectingHub = false
     private(set) var provider: ProviderKind?
     private(set) var method: ProviderAuthMethod?
+    /// What a Claude sign-in may do. Asked before every Claude sign-in, signing in again included.
+    private(set) var claudeAccess: ClaudeAccess?
     /// Where a Copilot sign-in goes, once its Domain step is done or the account being signed in again saved it.
     private(set) var gitHubDomain: GitHubDomain?
     private(set) var prompt: LoginPrompt?
@@ -83,6 +85,8 @@ final class AddAccountFlow {
     /// Copilot's own sign-in first asks for the domain: blank for github.com, or a GHE.com address.
     var isEnteringDomain: Bool { provider == .copilot && method == .oauth && gitHubDomain == nil }
     var canChangeDomain: Bool { provider == .copilot && method == .oauth && !isSigningInAgain }
+    /// Claude's sign-in first asks for Full Access or Usage Only.
+    var isChoosingClaudeAccess: Bool { provider == .claude && method == .oauth && claudeAccess == nil }
 
     func choose(_ kind: ProviderKind) {
         selection = .provider(kind)
@@ -92,7 +96,12 @@ final class AddAccountFlow {
 
     func choose(_ method: ProviderAuthMethod) {
         self.method = method
-        if method == .oauth, !isEnteringDomain { signIn() }
+        if method == .oauth, !isEnteringDomain, !isChoosingClaudeAccess { signIn() }
+    }
+
+    func choose(_ access: ClaudeAccess) {
+        claudeAccess = access
+        signIn()
     }
 
     func continueToSignIn() {
@@ -139,7 +148,7 @@ final class AddAccountFlow {
 
     /// Starts once the sheet shows: creating a flow must not open a browser.
     func startSigningInAgain() {
-        guard isSigningInAgain, prompt == nil, !isWorking else { return }
+        guard isSigningInAgain, !isChoosingClaudeAccess, prompt == nil, !isWorking else { return }
         signIn()
     }
 
@@ -180,6 +189,7 @@ final class AddAccountFlow {
         isConnectingHub = false
         hubURL = ""
         method = nil
+        claudeAccess = nil
         gitHubDomain = nil
         prompt = nil
         errorMessage = nil
@@ -205,7 +215,7 @@ final class AddAccountFlow {
         isWorking = true
         let organization = method == .organizationToken ? self.organization.trimmed : nil
         let gitHubDomain = gitHubDomain
-        let login = login(kind, method, organization ?? "", gitHubDomain ?? .github)
+        let login = Self.applying(claudeAccess, to: login(kind, method, organization ?? "", gitHubDomain ?? .github))
         task = Task {
             do {
                 let result = try await login.login(
@@ -226,6 +236,13 @@ final class AddAccountFlow {
                 fail(error.localizedDescription)
             }
         }
+    }
+
+    /// A Claude sign-in asks Anthropic for what the chosen access needs; any other login is left as it is.
+    static func applying(_ access: ClaudeAccess?, to login: any ProviderLogin) -> any ProviderLogin {
+        guard let access, var claude = login as? ClaudeLogin else { return login }
+        claude.access = access
+        return claude
     }
 
     private func show(_ prompt: LoginPrompt) {

@@ -17,6 +17,8 @@ struct AddAccountSheet: View {
                 switch flow.method {
                 case nil: MethodChoiceStep(flow: flow, provider: provider, cancel: { flow.back() })
                 case .oauth where flow.isEnteringDomain: GitHubDomainStep(flow: flow, provider: provider, cancel: { flow.back() })
+                case .oauth where flow.isChoosingClaudeAccess:
+                    ClaudeAccessStep(flow: flow, provider: provider, cancel: { flow.isSigningInAgain ? dismiss() : flow.back() })
                 case .oauth: BrowserSignInStep(flow: flow, provider: provider, cancel: { flow.isSigningInAgain ? dismiss() : flow.back() })
                 case .apiKey(let keyPage): APIKeyStep(flow: flow, provider: provider, keyPage: keyPage, cancel: { flow.back() })
                 case .organizationToken: OrganizationTokenStep(flow: flow, provider: provider, cancel: { flow.back() })
@@ -93,6 +95,29 @@ private struct MethodChoiceStep: View {
             case .oauth: Text("Sign In with \(provider.displayName)")
             case .apiKey: Text("Use an API Key")
             case .organizationToken: Text("Organization Billing")
+            }
+        }
+        CancelRow(cancel: cancel)
+    }
+}
+
+/// Before every Claude sign-in: Full Access can spend limit resets, Usage Only only reads usage.
+private struct ClaudeAccessStep: View {
+    let flow: AddAccountFlow
+    let provider: ProviderKind
+    let cancel: () -> Void
+    @State private var selection: ClaudeAccess?
+
+    var body: some View {
+        SheetHeader(
+            provider: provider,
+            title: String(localized: "Sign In to \(provider.displayName)"),
+            message: String(localized: "Usage Only reads usage but can’t use limit resets. Full Access can, and also lets the sign-in run Claude on your plan, which OpenUsage never does.")
+        )
+        ChoiceList(items: ClaudeAccess.allCases, selection: $selection, choose: { flow.choose($0) }) { access in
+            switch access {
+            case .full: Text("Full Access")
+            case .usageOnly: Text("Usage Only")
             }
         }
         CancelRow(cancel: cancel)

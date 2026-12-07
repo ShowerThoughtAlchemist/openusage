@@ -1373,6 +1373,16 @@
         }
       }
     },
+    "Full Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全访问"
+          }
+        }
+      }
+    },
     "Full Reset" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3602,12 +3612,12 @@
         }
       }
     },
-    "This sign-in can't use resets. Remove the account and add it again." : {
+    "This sign-in can't use resets. Sign in again from the account's page and choose Full Access." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当前登录方式无法使用重置功能。请移除该账户后重新添加。"
+            "value" : "当前登录方式无法使用重置功能。请在账户页面重新登录并选择“完全访问”。"
           }
         }
       }
@@ -3808,6 +3818,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用量面板"
+          }
+        }
+      }
+    },
+    "Usage Only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅用量"
+          }
+        }
+      }
+    },
+    "Usage Only reads usage but can’t use limit resets. Full Access can, and also lets the sign-in run Claude on your plan, which OpenUsage never does." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“仅用量”可读取用量，但无法使用限额重置。“完全访问”可以使用，同时也允许该登录在你的套餐上运行 Claude，但 OpenUsage 从不这样做。"
           }
         }
       }

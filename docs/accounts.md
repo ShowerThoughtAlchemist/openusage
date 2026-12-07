@@ -7,6 +7,8 @@ on the dashboard.
 
 1. Click **Add New Account**.
 2. Pick a provider.
+   - **Claude** asks for **Full Access** (reads usage and can use limit resets) or **Usage Only**
+     (reads usage, plan, and limits only). See [what you grant](providers.md#what-you-grant).
    - **OpenCode** offers **Sign In with OpenCode** (Console device code) or **Use an API Key** (Go key).
    - **Copilot** offers **Sign In with GitHub** (your own seat) or **Organization Billing** (an
      organization's credits and spend). For GitHub, leave the domain blank for github.com or enter
@@ -72,3 +74,6 @@ its old Keychain item. To use an Antigravity login from a hub, add it directly i
 When a sign-in expires, click **Sign In Again…** on the account's page. The account keeps its
 name, place, and settings. A Copilot account on GHE.com signs in again at its own domain. In
 Priority, **Fix** on an account under **Needs Attention** opens that page.
+
+A Claude account always offers **Sign In Again…**, so you can switch between **Full Access** and
+**Usage Only**. The new sign-in replaces the stored token.

@@ -24,7 +24,8 @@ struct AccountDetailView: View {
                         ProblemCard(message: problem)
                     }
                     let account = container.accounts.account(cardID: providerID)
-                    if account?.authMethod == .oauth, problem != nil || keyAccountID == providerID {
+                    // A Claude account can always sign in again, to switch between Full Access and Usage Only.
+                    if account?.authMethod == .oauth, problem != nil || keyAccountID == providerID || account?.kind == .claude {
                         signInAgainRow
                     }
                     metricsCard
